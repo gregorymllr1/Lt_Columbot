@@ -32,7 +32,7 @@ Upvoter-level analysis is deliberately out of scope: Reddit's API does not expos
 
 ## 4. Architecture
 
-Three deployable pieces in v1, sharing one core engine:
+Two deployable artifacts in v1 — the browser extension, and a local Python server that embeds the core engine behind an HTTP adapter. A future Reddit-bot entry point (v2) will be a third adapter calling the same engine.
 
 ```
 ┌─────────────────────┐       ┌──────────────────────────────────────┐
@@ -71,7 +71,7 @@ Each is a Python package with a single responsibility.
 | Module | Job | Interface |
 |---|---|---|
 | `fetcher` | Pulls thread + unique commenters via PRAW. Handles rate limits, deleted/suspended accounts, pagination. | `fetch_thread(url) -> Thread` |
-| `profiler` | For each commenter, pulls account metadata + last N comments. Uses SQLite cache. | `profile_user(username) -> UserProfile` |
+| `profiler` | For each commenter, pulls account metadata + last 100 comments. Uses SQLite cache. | `profile_user(username) -> UserProfile` |
 | `heuristics` | Scores each user on cheap signals. Returns sub-scores only, never a verdict. | `score(profile) -> HeuristicScores` |
 | `llm_analyzer` | Per-user content pass (Haiku 4.5): AI-generated text detection, stylistic fingerprint extraction, topic focus. Batch-friendly. | `analyze_user(profile) -> ContentSignals` |
 | `graph_builder` | Pairwise comparisons across users. Computes edge weights for temporal, creation-date, stylistic, shared-sub signals (pure computation), then ONE Sonnet 4.6 call over candidate clusters for narrative alignment. Runs Louvain community detection over the weighted graph. | `build_graph(profiles, signals) -> SwarmGraph` |
@@ -113,7 +113,7 @@ Extension click
 │ 3. graph_builder.build_graph(profiles, signals)                  │
 │    • pairwise edges for temporal / creation-date / stylistic /   │
 │      shared-sub signals                                          │
-│    • ONE Sonnet call with top N candidate clusters → narrative   │
+│    • ONE Sonnet call with top 10 candidate clusters (ranked by internal edge density) → narrative   │
 │      alignment judgments                                         │
 │    • Louvain community detection over the weighted graph        │
 │    → SwarmGraph { nodes, edges, clusters[] }                     │
@@ -162,10 +162,10 @@ Each signal returns a 0–1 sub-score. No verdict is produced at this stage.
 
 ### 7.2 Per-user LLM content signals (Haiku 4.5)
 
-One batched prompt per user over a sample of their comments:
+One batched prompt per user over a sample of up to 25 comments (selected: 15 most recent + 10 longest from the remaining history, deduplicated). Returns:
 
 - `ai_generated_probability` — classical LLM-text markers (structure, hedging, tell-tale phrases).
-- `stylistic_fingerprint` — a compact vector (16-dim semantic hash) used for cross-user similarity.
+- `stylistic_fingerprint` — a compact embedding vector used for cross-user similarity (target ≈16 dims; exact shape settled in implementation).
 - `topic_focus` — top 3 narrative themes the user consistently pushes.
 
 ### 7.3 Cross-user graph signals
