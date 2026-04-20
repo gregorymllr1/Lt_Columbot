@@ -4187,12 +4187,3 @@ git commit -m "docs: expand README with install, run, and dev instructions"
 
 ---
 
-## Execution handoff
-
-Plan complete and saved to `docs/superpowers/plans/2026-04-19-reddit-bot-swarm-scanner-plan.md`. Two execution options:
-
-1. **Subagent-Driven (recommended)** — I dispatch a fresh subagent per task, review between tasks, fast iteration.
-
-2. **Inline Execution** — I execute tasks in this session using `executing-plans`, with checkpoints for review at each milestone.
-
-Which approach?
