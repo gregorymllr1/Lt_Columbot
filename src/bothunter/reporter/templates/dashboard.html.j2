@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>bothunter — {{ thread.title|e }}</title>
+<style>
+  body { font: 14px/1.5 -apple-system, Segoe UI, sans-serif; margin: 0; padding: 20px; background: #f7f7f8; color: #1a1a1a; }
+  h1, h2 { margin: 0.5em 0; }
+  header { background: white; padding: 16px 20px; border-radius: 6px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  .tile { background: white; padding: 16px; border-radius: 6px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .tile .n { font-size: 28px; font-weight: 600; }
+  .tile .label { color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  #cy { width: 100%; height: 520px; background: white; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.05); margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #eee; }
+  th { background: #fafafa; cursor: pointer; user-select: none; }
+  tr:last-child td { border-bottom: none; }
+  .prob-high { color: #c41d1d; font-weight: 600; }
+  .prob-mid { color: #b86e00; }
+  .prob-low { color: #2a6f3a; }
+  details { background: white; padding: 12px 16px; border-radius: 6px; margin: 8px 0; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  summary { cursor: pointer; font-weight: 600; }
+  footer { color: #666; font-size: 12px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ thread.title|e }}</h1>
+  <div>r/{{ thread.subreddit }} · {{ total }} commenters · {{ clusters|length }} swarms · scanned {{ scanned_at }}</div>
+  <div><a href="{{ thread.url|e }}" target="_blank" rel="noopener">Open thread on Reddit</a></div>
+</header>
+
+<section class="tiles">
+  <div class="tile"><div class="n">{{ likely_human }}</div><div class="label">Likely human ({{ pct_human }}%)</div></div>
+  <div class="tile"><div class="n">{{ suspicious }}</div><div class="label">Suspicious ({{ pct_susp }}%)</div></div>
+  <div class="tile"><div class="n">{{ likely_bot }}</div><div class="label">Likely bot ({{ pct_bot }}%)</div></div>
+</section>
+
+<h2>Swarm map</h2>
+<div id="cy"></div>
+
+<h2>Commenters</h2>
+<table id="commenters">
+  <thead>
+    <tr><th>User</th><th>Probability</th><th>Signals</th><th>Swarm</th></tr>
+  </thead>
+  <tbody>
+  {% for c in classifications %}
+    <tr>
+      <td>u/{{ c.username|e }}</td>
+      <td class="{% if c.bot_probability > 0.7 %}prob-high{% elif c.bot_probability >= 0.4 %}prob-mid{% else %}prob-low{% endif %}">{{ '%.2f'|format(c.bot_probability) }}</td>
+      <td>{{ c.contributing_signals|join(', ') or '—' }}</td>
+      <td>{% if c.swarm_id is not none %}#{{ c.swarm_id }}{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Swarms</h2>
+{% if not clusters %}
+  <p><em>No swarms detected.</em></p>
+{% else %}
+  {% for cluster in clusters %}
+    <details>
+      <summary>Swarm #{{ cluster.id }} — {{ cluster.member_usernames|length }} accounts, mean probability {{ '%.2f'|format(cluster.mean_bot_probability) }}</summary>
+      <p><strong>Shared signals:</strong> {{ cluster.shared_signal_types|join(', ') or '—' }}</p>
+      <p><strong>Dominant narrative:</strong> {{ cluster.dominant_narrative|e }}</p>
+      <p><strong>Members:</strong> {{ cluster.member_usernames|join(', ') }}</p>
+    </details>
+  {% endfor %}
+{% endif %}
+
+<h2>Methodology</h2>
+<p>Probabilities fuse heuristic sub-scores (40%), LLM content analysis (35%), and graph centrality within detected clusters (25%). Swarm membership requires at least 3 members, mean probability above 0.5, and at least two distinct edge-signal types. All values are probabilistic — no hard bot labels.</p>
+
+<footer>bothunter v{{ version }} · report generated {{ scanned_at }}</footer>
+
+<script type="application/json" id="scan-data">{{ graph_data_json|safe }}</script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
+<script>
+(function() {
+  const data = JSON.parse(document.getElementById('scan-data').textContent);
+  const elements = [];
+  for (const n of data.nodes) {
+    elements.push({ data: { id: n.id, prob: n.prob, swarm: n.swarm } });
+  }
+  for (const e of data.edges) {
+    elements.push({ data: { id: e.id, source: e.source, target: e.target, weight: e.weight } });
+  }
+  const color = p => p > 0.7 ? '#c41d1d' : p >= 0.4 ? '#b86e00' : '#2a6f3a';
+  const cy = cytoscape({
+    container: document.getElementById('cy'),
+    elements: elements,
+    layout: { name: 'cose', animate: false },
+    style: [
+      { selector: 'node', style: {
+        'background-color': el => color(el.data('prob')),
+        'label': 'data(id)', 'color': '#222', 'font-size': 10,
+        'text-margin-y': -6, 'width': 18, 'height': 18,
+      }},
+      { selector: 'edge', style: {
+        'width': el => Math.max(0.5, el.data('weight') * 3),
+        'line-color': '#bbb', 'curve-style': 'haystack', 'opacity': 0.6,
+      }},
+    ],
+  });
+
+  const table = document.getElementById('commenters');
+  for (const th of table.tHead.rows[0].cells) {
+    th.addEventListener('click', () => sortTable(table, th.cellIndex));
+  }
+  function sortTable(tbl, col) {
+    const rows = Array.from(tbl.tBodies[0].rows);
+    const asc = !tbl.dataset.ascCol || +tbl.dataset.ascCol !== col;
+    rows.sort((a, b) => {
+      const av = a.cells[col].textContent.trim();
+      const bv = b.cells[col].textContent.trim();
+      const an = parseFloat(av); const bn = parseFloat(bv);
+      if (!isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
+      return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+    const body = tbl.tBodies[0];
+    for (const r of rows) body.appendChild(r);
+    tbl.dataset.ascCol = asc ? col : '';
+  }
+})();
+</script>
+</body>
+</html>
