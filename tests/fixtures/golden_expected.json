@@ -1,0 +1,7 @@
+{
+  "likely_bot": 2,
+  "suspicious_max": 2,
+  "likely_human_min": 1,
+  "swarm_required": true,
+  "swarm_min_size": 2
+}

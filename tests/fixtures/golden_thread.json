@@ -1,0 +1,67 @@
+{
+  "thread_id": "golden",
+  "title": "Golden test thread",
+  "subreddit": "test",
+  "commenters": [
+    {
+      "username": "Happy_Cactus_4892",
+      "created_days_ago": 8,
+      "comment_karma": 400,
+      "post_karma": 0,
+      "bodies": [
+        "Check out this amazing deal now!",
+        "Check out this amazing deal now!",
+        "Check out this amazing deal now!",
+        "Check out this amazing deal now!"
+      ]
+    },
+    {
+      "username": "Running_Bear_4455",
+      "created_days_ago": 9,
+      "comment_karma": 380,
+      "post_karma": 0,
+      "bodies": [
+        "Check out this amazing deal now!",
+        "Check out this amazing deal now!",
+        "Great product, buy now!",
+        "Great product, buy now!"
+      ]
+    },
+    {
+      "username": "Sunny_Penguin_7321",
+      "created_days_ago": 8,
+      "comment_karma": 410,
+      "post_karma": 0,
+      "bodies": [
+        "Great product, buy now!",
+        "Check out this amazing deal now!",
+        "Great product, buy now!",
+        "Check out this amazing deal now!"
+      ]
+    },
+    {
+      "username": "gregory",
+      "created_days_ago": 2200,
+      "comment_karma": 12000,
+      "post_karma": 3000,
+      "bodies": [
+        "I liked the part where the reviewer admitted the camera work was clunky — gave it some character.",
+        "lol yeah that's exactly how my dog reacts to the doorbell too",
+        "you're thinking of the 1998 version, the 2003 one didn't have that scene",
+        "appreciate the breakdown, didn't know about the migration path"
+      ]
+    },
+    {
+      "username": "real_person_87",
+      "created_days_ago": 1600,
+      "comment_karma": 5500,
+      "post_karma": 800,
+      "bodies": [
+        "huh, neat",
+        "the second point is the strongest one, I think the first is a bit of a stretch but still interesting",
+        "OP this is great research",
+        "yeah no, hard disagree on that last bit"
+      ]
+    }
+  ]
+}
